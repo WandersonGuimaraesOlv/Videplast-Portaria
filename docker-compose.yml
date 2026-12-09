@@ -1,0 +1,61 @@
+# Controle de Portaria — 100% autônomo no servidor Linux (projeto Docker "portaria"):
+#   - db:  PostgreSQL 16 local (volume portaria_postgres, sem porta exposta para fora)
+#   - api: Node 22 + Express (cria as tabelas por_* automaticamente ao subir + volume local portaria_fotos)
+#   - web: Nginx servindo as telas React e repassando /api à API
+# Uso manual: cp env.exemplo .env && chmod 600 .env && (defina POSTGRES_PASSWORD) && docker compose up -d --build
+# No servidor: bash ~/portaria-instalar.sh subir (gera senha forte no .env, sobe tudo e publica no Portal/Nginx)
+name: portaria
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portaria
+      POSTGRES_USER: portaria
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env ou rode bash ~/portaria-instalar.sh subir}
+      TZ: America/Sao_Paulo
+    volumes:
+      - portaria_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portaria -d portaria"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Sem porta publicada: apenas o container api acessa pela rede interna do Docker
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://portaria:${POSTGRES_PASSWORD}@db:5432/portaria
+      FOTOS_DIR: /data/fotos
+      FILIAL: ${FILIAL:-1005}
+      LIMITE_UPLOAD_MB: ${LIMITE_UPLOAD_MB:-20}
+      # Horários de Brasília: atraso do ônibus, datas das planilhas, mês do rateio e Excel exportado
+      TZ: America/Sao_Paulo
+    volumes:
+      - portaria_fotos:/data/fotos
+    # Sem porta publicada: apenas o container web acessa
+
+  web:
+    build:
+      context: .
+      args:
+        VITE_BASE_PATH: ${VITE_BASE_PATH:-portaria}
+    restart: unless-stopped
+    environment:
+      LIMITE_UPLOAD_MB: ${LIMITE_UPLOAD_MB:-20}
+      TZ: America/Sao_Paulo
+    depends_on:
+      - api
+    ports:
+      # Só na máquina local: o Nginx do servidor (com o Portal de Acesso na frente) aponta para cá.
+      - "127.0.0.1:${PORTARIA_PORTA:-8100}:80"
+
+volumes:
+  portaria_postgres:
+  portaria_fotos:

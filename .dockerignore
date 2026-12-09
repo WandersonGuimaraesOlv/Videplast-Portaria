@@ -1,0 +1,14 @@
+node_modules
+backend
+local
+**/node_modules
+**/dist
+.git
+.env
+.env.*
+*.xlsx
+*.xls
+*.csv
+*.mp4
+*.db
+dados-locais.json

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+*.local
+dados-locais.json
+local/dados-locais.json
+local/*.db
+local/*.db-journal
+local/*.db-wal
+__pycache__/
+*.xlsx
+*.xls
+.DS_Store
+Thumbs.db
