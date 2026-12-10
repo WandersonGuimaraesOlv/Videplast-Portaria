@@ -88,6 +88,10 @@ export default function Equipe({ usuario, versao, onMudou }) {
     setNovoVeiculo(VEICULO_VAZIO)
   }
 
+  const veiculoEmEdicao = editandoPlaca ? frota.veiculos.find((v) => v.placa === editandoPlaca) : null
+  const kmBaixando =
+    Boolean(veiculoEmEdicao) && Number(novoVeiculo.ultimo_km) > 0 && Number(novoVeiculo.ultimo_km) < Number(veiculoEmEdicao.ultimo_km)
+
   async function salvarVeiculo(e) {
     e.preventDefault()
     setErro('')
@@ -253,6 +257,19 @@ export default function Equipe({ usuario, versao, onMudou }) {
               required={!editandoPlaca}
             />
           </label>
+          {/* Corrigir um KM digitado errado para mais: a API só baixa o KM com o motivo */}
+          {kmBaixando && (
+            <label className="campo">
+              Motivo da correção do KM *
+              <input
+                type="text"
+                placeholder="Ex.: digitado com um número a mais na chegada"
+                value={novoVeiculo.motivo || ''}
+                onChange={(e) => setNovoVeiculo({ ...novoVeiculo, motivo: e.target.value })}
+                required
+              />
+            </label>
+          )}
           <label className="campo">
             Motorista Padrão
             <input

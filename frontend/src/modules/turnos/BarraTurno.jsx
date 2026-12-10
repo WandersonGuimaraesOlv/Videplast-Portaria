@@ -4,7 +4,7 @@ import { formatarDataHora } from '../../shared/lib/formatadores.js'
 import { aoMudarRegistradoPor, definirRegistradoPor, obterRegistradoPor } from '../../shared/lib/turno.js'
 import MensagemStatus from '../../shared/components/MensagemStatus.jsx'
 import Modal from '../../shared/components/Modal.jsx'
-import RelatorioTurno, { TURNOS, imprimirRelatorio } from './RelatorioTurno.jsx'
+import RelatorioTurno, { TURNOS, ListaPendencias, imprimirRelatorio } from './RelatorioTurno.jsx'
 
 /** Turno sugerido pelo relógio: 1º 06–14h, 2º 14–22h, 3º 22–06h (ajustável no modal). */
 function turnoPelaHora() {
@@ -37,6 +37,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
   const [modalFechar, setModalFechar] = useState(false)
   const [obsFechar, setObsFechar] = useState('')
   const [relatorioFechado, setRelatorioFechado] = useState(null)
+  const [antesDeFechar, setAntesDeFechar] = useState(null)
 
   useEffect(() => aoMudarRegistradoPor((v) => setQuem(v || '')), [])
 
@@ -227,7 +228,9 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
               onClick={() => {
                 setErroModal('')
                 setRelatorioFechado(null)
+                setAntesDeFechar(null)
                 setModalFechar(true)
+                chamarApi(`/turnos/${turno.id}/relatorio`).then((r) => setAntesDeFechar(r.sucesso ? r.relatorio : { erro: r.erro }))
               }}
             >
               Fechar turno
@@ -400,6 +403,12 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
                 {turno.turno} · {turno.posto} · aberto em {formatarDataHora(turno.aberto_em)}
               </p>
             )}
+            <div>
+              <h4>Pendências em aberto (todos os turnos)</h4>
+              {!antesDeFechar && <p className="vazio">Carregando pendências...</p>}
+              {antesDeFechar && antesDeFechar.erro && <MensagemStatus tipo="erro">Não consegui listar as pendências: {antesDeFechar.erro}</MensagemStatus>}
+              {antesDeFechar && !antesDeFechar.erro && <ListaPendencias relatorio={antesDeFechar} />}
+            </div>
             <label className="campo">
               Observação de passagem de turno
               <textarea

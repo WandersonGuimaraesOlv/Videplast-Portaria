@@ -20,6 +20,13 @@ const TABELAS_MOVIMENTO = {
   canhotos: 'por_canhotos', almoxarifado: 'por_almoxarifado_retiradas', ocorrencias: 'por_ocorrencias',
 };
 
+/** Canhoto com a lista das NFs que ainda não voltaram. */
+function comFaltando(c) {
+  const esperadas = Array.isArray(c.numeros_nf) ? c.numeros_nf : [];
+  const entregues = new Set(Array.isArray(c.numeros_nf_entregues) ? c.numeros_nf_entregues : []);
+  return { ...c, faltando: esperadas.filter((n) => !entregues.has(n)) };
+}
+
 function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOString(), emailRelatorio = '' }) {
   // Quem recebe o relatório por e-mail: vem do .env do servidor (EMAIL_RELATORIO), fora do código.
   const destinatariosEmail = String(emailRelatorio).split(/[,;]/).map((e) => e.trim()).filter(Boolean);
@@ -149,23 +156,22 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
       Object.entries(TABELAS_MOVIMENTO).map(async ([cat, tabela]) => {
         const lista = await repo.listarDosTurnos(tabela, [t.id]);
         if (cat === 'canhotos') {
-          itens[cat] = lista.map((c) => {
-            const esp = Array.isArray(c.numeros_nf) ? c.numeros_nf : [];
-            const ent = new Set(Array.isArray(c.numeros_nf_entregues) ? c.numeros_nf_entregues : []);
-            return { ...c, faltando: esp.filter((n) => !ent.has(n)) };
-          });
+          itens[cat] = lista.map(comFaltando);
         } else {
           itens[cat] = lista;
         }
       })
     );
-    const abertosAgora = {
-      viagens: (itens.viagens || []).filter((v) => v.status === 'aberta').length,
-      patio: (itens.patio || []).filter((p) => p.status === 'no_patio').length,
-      pessoas: (itens.pessoas || []).filter((p) => p.status === 'aberto').length,
-      canhotos: (itens.canhotos || []).filter((c) => c.status !== 'completo').length,
-      almoxarifado: (itens.almoxarifado || []).filter((a) => a.baixa_sap_status === 'pendente').length,
-    };
+    // Em aberto: tudo o que está pendente agora, de qualquer turno (a pendência não some quando o turno fecha)
+    const [viagens, patio, pessoas, canhotos, almoxarifado] = await Promise.all([
+      repo.listarViagens({ status: 'aberta', limite: 500 }),
+      repo.listarPatio({ status: 'no_patio', limite: 500 }),
+      repo.listarRegistrosPessoas({ status: 'aberto', limite: 500 }),
+      repo.listarCanhotos({ status: 'pendentes', limite: 500 }),
+      repo.listarAlmoxarifado({ statusSap: 'pendente', limite: 500 }),
+    ]);
+    const emAberto = { viagens, patio, pessoas, canhotos: canhotos.map(comFaltando), almoxarifado };
+    const abertosAgora = Object.fromEntries(Object.entries(emAberto).map(([cat, lista]) => [cat, lista.length]));
     return {
       turno: t,
       totais: { ...totais, total: eventos.length },
@@ -173,6 +179,7 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
       porQuem,
       por_quem: porQuem,
       abertosAgora,
+      emAberto,
       eventos: eventos.sort((a, b) => String(a.quando).localeCompare(String(b.quando))),
       itens,
       destinatarios_email: destinatariosEmail,
