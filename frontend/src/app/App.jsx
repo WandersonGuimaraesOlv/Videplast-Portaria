@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MensagemStatus from '../shared/components/MensagemStatus.jsx'
 import { chamarApi, definirUsuarioDev, ehHostLocal, obterUsuarioDev } from '../shared/lib/api.js'
 import { definirRegistradoPor } from '../shared/lib/turno.js'
@@ -151,6 +151,13 @@ export default function App() {
   const abaPadrao = veGuarita ? 'guarita' : papeis.has('expedicao') ? 'frota' : papeis.has('almoxarifado') ? 'almoxarifado' : 'ramais'
   const abaAtual = ve(aba) ? aba : abaPadrao
   const montar = (id) => ve(id) && (abaAtual === id || visitadas.has(id))
+
+  // No celular as abas deslizam de lado: a aba aberta é sempre trazida à vista
+  const faixaAbas = useRef(null)
+  useEffect(() => {
+    const ativa = faixaAbas.current && faixaAbas.current.querySelector('.aba-ativa')
+    if (ativa && ativa.scrollIntoView) ativa.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [abaAtual, abasVisiveis.length])
   const atalhoDa = (id) => (atalhoPendente && atalhoPendente.aba === id ? atalhoPendente : null)
   const consumirAtalho = () => setAtalhoPendente(null)
 
@@ -220,7 +227,7 @@ export default function App() {
 
         {usuario && (
           <nav className="abas" role="tablist">
-            <div className="abas-conteudo">
+            <div className="abas-conteudo" ref={faixaAbas}>
               {abasVisiveis.map((a) => (
                 <button
                   key={a.id}
