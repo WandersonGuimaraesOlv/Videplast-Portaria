@@ -61,6 +61,53 @@ function doTaxi(r, campo, principal) {
   return semVazio(valores.length ? valores.join('/') : principal)
 }
 
+const ROTULO_ABERTO = {
+  viagens: 'Veículos da frota ainda na rua',
+  patio: 'Ainda no pátio',
+  pessoas: 'Crachás / registros sem baixa',
+  canhotos: 'Canhotos pendentes',
+  almoxarifado: 'Retiradas sem baixa SAP',
+}
+
+/** Uma linha legível de um item que está em aberto. */
+function descreverItem(cat, it) {
+  if (cat === 'viagens') return [it.placa, it.motorista_nome, it.destino].filter(Boolean).join(' · ')
+  if (cat === 'patio') return [it.placa, it.nome_pessoa, it.empresa].filter(Boolean).join(' · ')
+  if (cat === 'pessoas') return [it.nome_colaborador, it.cracha ? `crachá ${it.cracha}` : ''].filter(Boolean).join(' · ')
+  if (cat === 'canhotos') {
+    const qtdFalt = Math.max(0, Number(it.qtd_total || 0) - Number(it.qtd_entregue || 0))
+    const falt =
+      Array.isArray(it.faltando) && it.faltando.length
+        ? `faltam NF ${it.faltando.join(', ')}`
+        : qtdFalt > 0
+          ? `faltam ${qtdFalt} canhoto(s)`
+          : ''
+    return [it.documento ? `DOC ${it.documento}` : it.placa, it.motorista_nome, falt].filter(Boolean).join(' · ')
+  }
+  if (cat === 'almoxarifado') {
+    const mat = [it.codigo_material, it.descricao_material || it.material || it.descricao].filter(Boolean).join(' - ')
+    const sol = it.solicitante_nome || it.nome_colaborador || it.solicitante
+    return [mat, sol, it.setor || it.centro_custo].filter(Boolean).join(' · ')
+  }
+  return String(it.id || '')
+}
+
+/** Pendências de todos os turnos (relatorio.emAberto), agrupadas por tipo. */
+export function listarPendencias(relatorio) {
+  const emAberto = (relatorio && relatorio.emAberto) || {}
+  return Object.keys(ROTULO_ABERTO)
+    .map((cat) => ({
+      cat,
+      rotulo: ROTULO_ABERTO[cat],
+      itens: (Array.isArray(emAberto[cat]) ? emAberto[cat] : []).map((it, i) => ({
+        chave: it.id || i,
+        texto: descreverItem(cat, it) || `#${it.id}`,
+        desde: it.saida_em || it.entrada_em || it.retirado_em || it.criado_em || '',
+      })),
+    }))
+    .filter((p) => p.itens.length > 0)
+}
+
 /** Monta o resumo a partir do relatório do turno (GET /api/turnos/:id/relatorio). */
 export function montarResumoTurno(relatorio) {
   const t = (relatorio && relatorio.turno) || {}
@@ -140,6 +187,11 @@ export function montarResumoTurno(relatorio) {
         titulo: 'Táxi',
         colunas: ['DATA/HORA', 'CRACHÁ', 'NOME', 'SETOR', 'AUTORIZADO POR', 'ORIGEM', 'DESTINO', 'PLACA', 'PORTARIA'],
         linhas: taxi,
+      },
+      {
+        titulo: 'Pendências em aberto (todos os turnos)',
+        colunas: ['PENDÊNCIA', 'DESCRIÇÃO', 'DESDE'],
+        linhas: listarPendencias(relatorio).flatMap((p) => p.itens.map((it) => [p.rotulo, it.texto, dataHora(it.desde)])),
       },
     ],
   }

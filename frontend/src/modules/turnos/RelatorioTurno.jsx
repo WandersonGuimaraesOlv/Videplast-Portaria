@@ -1,5 +1,5 @@
 import { formatarDataHora } from '../../shared/lib/formatadores.js'
-import { montarResumoTurno, prepararEmail, textoResumo, htmlCorpo, htmlResumo } from './emailTurno.js'
+import { montarResumoTurno, listarPendencias, prepararEmail, textoResumo, htmlCorpo, htmlResumo } from './emailTurno.js'
 
 export const TURNOS = ['1º Turno', '2º Turno', '3º Turno']
 
@@ -32,14 +32,6 @@ export const ROTULO_ACAO = {
   almox_baixa_sap: 'Baixa SAP do almoxarifado',
   ocorrencia: 'Ocorrência',
   ocorrencia_complemento: 'Complemento de ocorrência',
-}
-
-const ROTULO_ABERTO = {
-  viagens: 'Veículos da frota ainda na rua',
-  patio: 'Ainda no pátio',
-  pessoas: 'Crachás / registros sem baixa',
-  canhotos: 'Canhotos pendentes',
-  almoxarifado: 'Retiradas sem baixa SAP',
 }
 
 const ROTULO_FUNCAO = { porteiro: 'Porteiro', vigilante: 'Vigilante', gestor: 'Gestão' }
@@ -86,35 +78,29 @@ function resumoMudanca(m) {
     .join(' · ')
 }
 
-/** Uma linha legível de um item que ficou em aberto. */
-function descreverItem(cat, it) {
-  if (cat === 'viagens') return [it.placa, it.motorista_nome, it.destino].filter(Boolean).join(' · ')
-  if (cat === 'patio') return [it.placa, it.nome_pessoa, it.empresa].filter(Boolean).join(' · ')
-  if (cat === 'pessoas') return [it.nome_colaborador, it.cracha ? `crachá ${it.cracha}` : ''].filter(Boolean).join(' · ')
-  if (cat === 'canhotos') {
-    const qtdFalt = Math.max(0, Number(it.qtd_total || 0) - Number(it.qtd_entregue || 0))
-    const falt =
-      Array.isArray(it.faltando) && it.faltando.length
-        ? `faltam NF ${it.faltando.join(', ')}`
-        : qtdFalt > 0
-          ? `faltam ${qtdFalt} canhoto(s)`
-          : ''
-    return [it.documento ? `DOC ${it.documento}` : it.placa, it.motorista_nome, falt].filter(Boolean).join(' · ')
-  }
-  if (cat === 'almoxarifado') {
-    const mat = [it.codigo_material, it.descricao_material || it.material || it.descricao].filter(Boolean).join(' - ')
-    const sol = it.solicitante_nome || it.nome_colaborador || it.solicitante
-    return [mat, sol, it.setor || it.centro_custo].filter(Boolean).join(' · ')
-  }
-  return String(it.id || '')
-}
-
-const FILTRO_ABERTO = {
-  viagens: (v) => v.status === 'aberta',
-  patio: (p) => p.status === 'no_patio',
-  pessoas: (p) => p.status === 'aberto',
-  canhotos: (c) => c.status !== 'completo' && c.status !== 'cancelado',
-  almoxarifado: (a) => a.baixa_sap_status === 'pendente',
+/** Tudo que está em aberto agora, de qualquer turno, com a data de quando começou. */
+export function ListaPendencias({ relatorio }) {
+  const pendencias = listarPendencias(relatorio)
+  if (pendencias.length === 0) return <p className="vazio">Nada em aberto.</p>
+  return (
+    <ul className="lista-pendencias">
+      {pendencias.map((p) => (
+        <li key={p.cat}>
+          <strong>
+            {p.rotulo}: {p.itens.length}
+          </strong>
+          <ul>
+            {p.itens.map((it) => (
+              <li key={it.chave}>
+                {it.texto}
+                {it.desde ? ` — desde ${formatarDataHora(it.desde)}` : ''}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 /** Relatório de um turno: cabeçalho, totais, porteiro x vigilante, pendências e linha do tempo. */
@@ -125,19 +111,10 @@ export default function RelatorioTurno({ relatorio }) {
   const fechado = t.status !== 'aberto'
   const totais = relatorio.totais || {}
   const porQuem = relatorio.porQuem || relatorio.por_quem || {}
-  const abertos = relatorio.abertosAgora || relatorio.abertos || {}
-  const itens = relatorio.itens || {}
   const eventos = Array.isArray(relatorio.eventos) ? relatorio.eventos : []
 
   const chavesTotais = Object.keys(totais).filter((k) => k !== 'total' && typeof totais[k] === 'number')
   const totalGeral = typeof totais.total === 'number' ? totais.total : chavesTotais.reduce((s, k) => s + totais[k], 0)
-  const pendencias = Object.keys(ROTULO_ABERTO)
-    .map((cat) => {
-      const lista = Array.isArray(itens[cat]) ? itens[cat].filter(FILTRO_ABERTO[cat]) : []
-      const qtd = typeof abertos[cat] === 'number' ? abertos[cat] : lista.length
-      return { cat, qtd, lista }
-    })
-    .filter((p) => p.qtd > 0)
 
   return (
     <div className="relatorio-turno area-impressao">
@@ -208,27 +185,8 @@ export default function RelatorioTurno({ relatorio }) {
         )}
       </div>
 
-      <h4>O que ficou em aberto</h4>
-      {pendencias.length === 0 ? (
-        <p className="vazio">Nada ficou em aberto deste turno.</p>
-      ) : (
-        <ul className="lista-pendencias">
-          {pendencias.map((p) => (
-            <li key={p.cat}>
-              <strong>
-                {ROTULO_ABERTO[p.cat]}: {p.qtd}
-              </strong>
-              {p.lista.length > 0 && (
-                <ul>
-                  {p.lista.slice(0, 20).map((it, i) => (
-                    <li key={it.id || i}>{descreverItem(p.cat, it) || `#${it.id}`}</li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <h4>Em aberto agora (todos os turnos)</h4>
+      <ListaPendencias relatorio={relatorio} />
 
       {(t.observacao_abertura || t.observacao_fechamento) && (
         <>

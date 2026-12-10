@@ -141,7 +141,8 @@ export default function Frota({
     setFormSaida((ant) => ({
       ...ant,
       placa: placaEscolhida,
-      km_saida: v ? String(v.ultimo_km) : ant.km_saida,
+      // Placa sem KM anterior (0): campo vazio, para a guarita digitar o do hodômetro
+      km_saida: v ? String(v.ultimo_km || '') : ant.km_saida,
       motorista_nome: v && v.motorista_padrao && !ant.motorista_nome ? v.motorista_padrao : ant.motorista_nome,
     }))
   }
@@ -159,7 +160,7 @@ export default function Frota({
       cliente: '',
       destino: '',
       saida_local: agoraParaInputLocal(),
-      km_saida: v ? String(v.ultimo_km) : '',
+      km_saida: v ? String(v.ultimo_km || '') : '',
       qtd_canhotos: 1,
       gerar_canhoto: true,
       divergencia_km_motivo: '',
@@ -650,7 +651,13 @@ export default function Frota({
                 onChange={(e) => setFormSaida({ ...formSaida, km_saida: e.target.value })}
                 required
               />
-              {veiculoSelecionado && <small>Último KM da placa: {formatarNumero(veiculoSelecionado.ultimo_km)}</small>}
+              {veiculoSelecionado && (
+                <small>
+                  {Number(veiculoSelecionado.ultimo_km) > 0
+                    ? `Último KM da placa: ${formatarNumero(veiculoSelecionado.ultimo_km)}`
+                    : 'Placa ainda sem KM registrado: digite o do hodômetro.'}
+                </small>
+              )}
             </label>
 
             <label className="campo">
@@ -824,6 +831,11 @@ export default function Frota({
         {viagemChegada && !conferencia && (
           <form className="formulario" onSubmit={submeterChegada}>
             <div className="campos">
+              <label className="campo campo-curto">
+                KM de Saída (registrado)
+                <input type="text" value={formatarNumero(viagemChegada.km_saida)} readOnly tabIndex={-1} />
+              </label>
+
               <label className="campo">
                 KM de Chegada (mínimo {formatarNumero(viagemChegada.km_saida)}) *
                 <input

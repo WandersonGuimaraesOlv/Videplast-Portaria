@@ -689,3 +689,21 @@ test('Abertura de turno exige porteiro e vigilante; substituto digitado cobre o 
   const evento = rel.corpo.relatorio.eventos.find((e) => e.acao === 'ocorrencia');
   assert.equal(evento.quem_nome, 'SUBSTITUTO DE TESTE');
 });
+
+test('Pendência de um turno continua aparecendo no relatório dos turnos seguintes', async () => {
+  const ctx = criarContextoTeste();
+  const primeiro = await ctx.abrirTurnoPadrao();
+  const saida = await ctx.req('/api/frota/viagens/saida', {
+    metodo: 'POST',
+    corpo: { placa: 'ABC1D23', tipo_viagem: 'manutencao', motorista_nome: 'MOTORISTA ALFA', cliente: 'OFICINA TESTE', destino: 'RIO VERDE - GO', km_saida: 150000, registrado_por: 'porteiro' },
+  });
+  assert.equal(saida.status, 200);
+  const fechado = await ctx.req(`/api/turnos/${primeiro.id}/fechar`, { metodo: 'POST', usuario: 'porteiro.teste', corpo: {} });
+  assert.equal(fechado.corpo.relatorio.abertosAgora.viagens, 1);
+
+  const segundo = await ctx.abrirTurnoPadrao();
+  const rel = await ctx.req(`/api/turnos/${segundo.id}/relatorio`, { usuario: 'porteiro.teste' });
+  assert.equal(rel.corpo.relatorio.itens.viagens.length, 0);
+  assert.equal(rel.corpo.relatorio.emAberto.viagens.length, 1);
+  assert.equal(rel.corpo.relatorio.emAberto.viagens[0].placa, 'ABC1D23');
+});
