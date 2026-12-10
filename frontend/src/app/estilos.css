@@ -299,3 +299,4 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: none; bo
   .exportar-mes { width: 100%; }
   .exportar-mes .botao { width: 100%; }
 }
+.acoes-relatorio { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 .75rem; }

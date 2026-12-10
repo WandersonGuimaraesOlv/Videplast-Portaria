@@ -17,6 +17,7 @@ module.exports = {
   // Filial da unidade (Rio Verde = 1005) e da lista oficial de centros de custo
   filial: Number(process.env.FILIAL) || 1005,
   limiteUploadMb: Number(process.env.LIMITE_UPLOAD_MB) || 20,
+  emailRelatorio: process.env.EMAIL_RELATORIO || '',
   // Só fora de produção (npm run dev): crachá usado quando o Nginx não manda o X-Usuario
   usuarioDev: producao ? '' : process.env.USUARIO_DEV || '',
   // Só fora de produção: permite testar localmente gravando em arquivo JSON sem Postgres/Supabase

@@ -18,14 +18,14 @@ const { criarImportacao } = require('./modules/importacao');
 const { criarRamais } = require('./modules/ramais');
 const { erro } = require('./modules/shared/erros');
 
-function criarApp({ repo, filial = 1005, usuarioDev = '', modoLocal = false, limiteUploadMb = 20, agora } = {}) {
+function criarApp({ repo, filial = 1005, usuarioDev = '', modoLocal = false, limiteUploadMb = 20, agora, emailRelatorio = '' } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
 
   const obterCadastro = criarFonteDeCadastro(repo, filial);
   const identificacao = criarIdentificacao(repo, { usuarioDev, modoLocal });
-  const turnos = criarTurnos({ repo, aoMudar: identificacao.esquecer, agora });
+  const turnos = criarTurnos({ repo, aoMudar: identificacao.esquecer, agora, emailRelatorio });
   const frota = criarFrota({ repo, filial, turnos, agora });
   const patio = criarPatio({ repo, obterCadastro, turnos, agora });
   const pessoas = criarPessoas({ repo, obterCadastro, turnos, agora });
