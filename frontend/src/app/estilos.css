@@ -40,9 +40,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: none; bo
 .quem span { color: var(--cor-suave); font-size: .78rem; }
 
 .abas { border-top: 1px solid var(--cor-borda); }
-.abas-conteudo { max-width: 1280px; margin: 0 auto; padding: 0 .5rem; display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none; }
-.abas-conteudo::-webkit-scrollbar { display: none; }
-.aba { display: inline-flex; align-items: center; gap: .4rem; padding: .75rem .85rem; border: none; border-bottom: 3px solid transparent; background: transparent; font-weight: 600; font-size: .9rem; color: var(--cor-suave); cursor: pointer; white-space: nowrap; }
+/* No computador as abas que não cabem descem para a linha de baixo (nada fica escondido atrás de rolagem).
+   No celular (regra de 600px, mais abaixo) elas deslizam de lado, e a aba aberta é sempre trazida à vista. */
+.abas-conteudo { max-width: 1280px; margin: 0 auto; padding: 0 .5rem; display: flex; flex-wrap: wrap; gap: 0 .15rem; }
+.aba { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem .8rem; border: none; border-bottom: 3px solid transparent; background: transparent; font-weight: 600; font-size: .9rem; color: var(--cor-suave); cursor: pointer; white-space: nowrap; }
 .aba:hover { color: var(--cor-texto); }
 .aba-ativa { color: var(--vermelho); border-bottom-color: var(--vermelho); }
 .aba-contador { min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--superficie-2); color: var(--cor-suave); font-size: .72rem; line-height: 1.4rem; text-align: center; }
@@ -259,6 +260,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: none; bo
 
 @media (max-width: 600px) {
   .marca-texto small, .quem span { display: none; }
+  .abas-conteudo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .abas-conteudo::-webkit-scrollbar { display: none; }
+  .aba { flex: none; }
   .pagina { padding: .85rem .6rem 3.5rem; }
   .cartao { padding: .95rem .8rem; }
   .campo { min-width: 100%; }
