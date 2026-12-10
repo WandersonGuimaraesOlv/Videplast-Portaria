@@ -481,6 +481,7 @@ function criarRelatorios({ repo, obterCadastro, agora = () => new Date().toISOSt
         STATUS: t.status,
         PORTEIRO: t.porteiro_nome || t.porteiro_cracha || '',
         VIGILANTE: t.vigilante_nome || t.vigilante_cracha || '',
+        'VIGILANTE SUBSTITUTO': t.substituto_nome || '',
         ABERTURA: formatarDataHoraBrasilia(t.aberto_em),
         'ABERTO POR': t.aberto_por || '',
         FECHAMENTO: formatarDataHoraBrasilia(t.fechado_em),

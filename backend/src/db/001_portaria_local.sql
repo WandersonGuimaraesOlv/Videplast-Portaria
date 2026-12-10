@@ -44,6 +44,9 @@ create table if not exists public.por_turnos (
   observacao_abertura text not null default '',
   observacao_fechamento text not null default ''
 );
+-- Vigilante substituto do turno: digitado na abertura, não precisa estar cadastrado como operador
+alter table public.por_turnos add column if not exists substituto_cracha text not null default '';
+alter table public.por_turnos add column if not exists substituto_nome text not null default '';
 create unique index if not exists por_turnos_um_aberto_por_posto on public.por_turnos (posto) where status = 'aberto';
 create index if not exists por_turnos_data on public.por_turnos (aberto_em desc);
 

@@ -662,3 +662,30 @@ test('Repositório PostgreSQL local + fotos em disco local + rota protegida /api
   const negadoFoto = await ctx.chamarRaw(`/api${urlFoto}`, { usuario: 'exp.teste' });
   assert.equal(negadoFoto.status, 403);
 });
+
+test('Abertura de turno exige porteiro e vigilante; substituto digitado cobre o vigilante', async () => {
+  const ctx = criarContextoTeste();
+  const abrir = (corpo) => ctx.req('/api/turnos', { metodo: 'POST', usuario: 'porteiro.teste', corpo: { posto: 'Portaria Principal', turno: '1º Turno', ...corpo } });
+
+  assert.equal((await abrir({ vigilante_cracha: 'vigilante.teste' })).status, 400);
+  assert.equal((await abrir({ porteiro_cracha: 'porteiro.teste' })).status, 400);
+  assert.equal((await abrir({ porteiro_cracha: 'porteiro.teste', vigilante_cracha: 'vigilante.teste', substituto_cracha: '123' })).status, 400);
+
+  const ok = await abrir({ porteiro_cracha: 'porteiro.teste', substituto_nome: 'substituto de teste' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.corpo.turno.substituto_nome, 'SUBSTITUTO DE TESTE');
+  assert.equal(ok.corpo.turno.vigilante_cracha, '');
+
+  const eu = await ctx.req('/api/eu', { usuario: 'porteiro.teste' });
+  assert.equal(eu.corpo.usuario.turnoAtual.substituto_nome, 'SUBSTITUTO DE TESTE');
+
+  const oc = await ctx.req('/api/ocorrencias', {
+    metodo: 'POST',
+    usuario: 'porteiro.teste',
+    corpo: { categoria: 'equipamento_guarita', titulo: 'Teste', relato: 'Lançado pelo substituto de teste.', registrado_por: 'substituto' },
+  });
+  assert.equal(oc.status, 200);
+  const rel = await ctx.req(`/api/turnos/${ok.corpo.turno.id}/relatorio`, { usuario: 'porteiro.teste' });
+  const evento = rel.corpo.relatorio.eventos.find((e) => e.acao === 'ocorrencia');
+  assert.equal(evento.quem_nome, 'SUBSTITUTO DE TESTE');
+});

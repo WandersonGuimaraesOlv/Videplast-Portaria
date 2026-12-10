@@ -388,7 +388,10 @@ export default function Turnos({ usuario, versao }) {
                         </div>
                       </td>
                       <td data-rotulo="Porteiro">{t.porteiro_nome || t.porteiro_cracha || '—'}</td>
-                      <td data-rotulo="Vigilante">{t.vigilante_nome || t.vigilante_cracha || '—'}</td>
+                      <td data-rotulo="Vigilante">
+                        {t.vigilante_nome || t.vigilante_cracha || '—'}
+                        {t.substituto_nome ? ` · Subst.: ${t.substituto_nome}` : ''}
+                      </td>
                       <td data-rotulo="Registros" className="numero">
                         {formatarNumero(t.total_eventos ?? t.total ?? 0)}
                       </td>

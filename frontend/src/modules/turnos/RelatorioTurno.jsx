@@ -158,6 +158,7 @@ export default function RelatorioTurno({ relatorio }) {
       <div className="etiquetas" style={{ marginBottom: '.75rem' }}>
         <span className="selo selo-info">Porteiro: {t.porteiro_nome || t.porteiro_cracha || '—'}</span>
         <span className="selo selo-info">Vigilante: {t.vigilante_nome || t.vigilante_cracha || '—'}</span>
+        {t.substituto_nome && <span className="selo selo-info">Substituto: {t.substituto_nome}</span>}
       </div>
 
       <div className="acoes-relatorio nao-imprimir">

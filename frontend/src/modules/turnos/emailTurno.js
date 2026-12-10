@@ -121,6 +121,7 @@ export function montarResumoTurno(relatorio) {
     saudacao: saudacao(t.fechado_em),
     porteiro: t.porteiro_nome || t.porteiro_cracha || '—',
     vigilante: t.vigilante_nome || t.vigilante_cracha || '—',
+    substituto: t.substituto_nome || '',
     horario: `${hora(t.aberto_em)} às ${t.fechado_em ? hora(t.fechado_em) : '(ainda aberto)'}`,
     ocorrencia: textoOcorrencias || 'Sem ocorrência.',
     destinatarios: (relatorio && relatorio.destinatarios_email) || [],
@@ -152,6 +153,7 @@ export function textoResumo(r) {
     '',
     `Portaria: ${r.porteiro} - ${r.horario}`,
     `Vigilante: ${r.vigilante} - ${r.horario}`,
+    ...(r.substituto ? [`Vigilante substituto: ${r.substituto} - ${r.horario}`] : []),
     '',
     `Ocorrência: ${r.ocorrencia}`,
     '',
@@ -208,7 +210,9 @@ export function htmlCorpo(r) {
     '<div style="font-family:Calibri,Arial,sans-serif;font-size:12px;color:#111111">' +
     `<p style="margin:0">${escapar(r.saudacao)}<br>Segue relatório referente ao turno finalizado.</p>` +
     `<p style="margin:12px 0"><b>Portaria: ${escapar(r.porteiro)} - ${escapar(r.horario)}<br>` +
-    `Vigilante: ${escapar(r.vigilante)} - ${escapar(r.horario)}</b></p>` +
+    `Vigilante: ${escapar(r.vigilante)} - ${escapar(r.horario)}` +
+    (r.substituto ? `<br>Vigilante substituto: ${escapar(r.substituto)} - ${escapar(r.horario)}` : '') +
+    '</b></p>' +
     `<p style="margin:0"><b>Ocorrência:</b> ${escapar(r.ocorrencia)}</p>` +
     r.tabelas.map(tabelaHtml).join('') +
     `<p style="margin:14px 0 0">Atenciosamente, ${escapar(r.porteiro)}<br>${escapar(ASSINATURA_PORTARIA)}</p>` +
