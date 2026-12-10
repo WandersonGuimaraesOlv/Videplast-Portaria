@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { chamarApi, enviarFormulario, urlApi } from '../../shared/lib/api.js'
 import { formatarMoeda, formatarNumero } from '../../shared/lib/formatadores.js'
 import MensagemStatus from '../../shared/components/MensagemStatus.jsx'
+import { abrirImpressao } from '../turnos/RelatorioTurno.jsx'
+import { htmlResumoMes } from './resumoMes.js'
+import EnvioTurno from './EnvioTurno.jsx'
 
 /** Mês atual na hora local (Brasília no computador da guarita), não em UTC. */
 function mesLocal() {
@@ -72,6 +75,8 @@ export default function Relatorios({ usuario, versao, onMudou }) {
 
   return (
     <div className="conteudo">
+      <EnvioTurno versao={versao} />
+
       <section className="cartao">
         <div className="cabecalho-cartao">
           <div>
@@ -95,6 +100,9 @@ export default function Relatorios({ usuario, versao, onMudou }) {
             <a className="botao botao-primario" href={urlApi(`/exportar${mes ? `?mes=${encodeURIComponent(mes)}` : ''}`)}>
               Baixar Excel Completo (.xlsx)
             </a>
+            <button type="button" className="botao botao-primario" disabled={!dados} onClick={() => abrirImpressao(htmlResumoMes(dados, mes))}>
+              Resumo do Mês em PDF
+            </button>
           </div>
         </div>
 

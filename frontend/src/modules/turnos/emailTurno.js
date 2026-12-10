@@ -3,8 +3,7 @@
 
 export const ASSINATURA_PORTARIA = 'Portaria Rio Verde'
 const FUSO = 'America/Sao_Paulo'
-// O Windows costuma recusar ou cortar links "mailto:" muito longos.
-export const LIMITE_LINK = 1900
+const OUTLOOK_WEB = 'https://outlook.office.com/mail/deeplink/compose'
 const CORPO_PARA_COLAR = 'Clique aqui, aperte Ctrl+A e depois Ctrl+V para colar o relatório.'
 
 // Mesmos valores gravados pelo backend (modules/pessoas).
@@ -221,16 +220,13 @@ export function textoResumo(r) {
 }
 
 /**
- * Rascunho de e-mail (link mailto:, não envia nada). Turno pequeno vai preenchido no próprio link;
- * turno grande abre o rascunho com um aviso e "copiar" = true: a tela copia o relatório para colar.
+ * Rascunho no Outlook da web (o app instalado pelo navegador abre este endereço). Não envia nada.
+ * No endereço vão só os destinatários e o assunto; o relatório vai pela área de transferência (Ctrl+V),
+ * que mantém as tabelas e não deixa nomes de colaboradores no histórico do navegador.
  */
-export function prepararEmail(r) {
+export function linkOutlook(r) {
   const enc = encodeURIComponent
-  const montar = (corpo) =>
-    `mailto:${r.destinatarios.map(enc).join(',')}?subject=${enc(r.assunto)}&body=${enc(corpo)}`
-  const completo = montar(textoResumo(r))
-  if (completo.length <= LIMITE_LINK) return { link: completo, copiar: false }
-  return { link: montar(CORPO_PARA_COLAR), copiar: true }
+  return `${OUTLOOK_WEB}?to=${r.destinatarios.map(enc).join(',')}&subject=${enc(r.assunto)}&body=${enc(CORPO_PARA_COLAR)}`
 }
 
 const escapar = (s) =>
