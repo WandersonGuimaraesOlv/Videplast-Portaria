@@ -35,6 +35,8 @@ services:
       FOTOS_DIR: /data/fotos
       FILIAL: ${FILIAL:-1005}
       LIMITE_UPLOAD_MB: ${LIMITE_UPLOAD_MB:-20}
+      # Destinatários do relatório de turno (separados por vírgula), definidos só no .env
+      EMAIL_RELATORIO: ${EMAIL_RELATORIO:-}
       # Horários de Brasília: atraso do ônibus, datas das planilhas, mês do rateio e Excel exportado
       TZ: America/Sao_Paulo
     volumes:

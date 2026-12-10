@@ -28,6 +28,7 @@ const app = criarApp({
   usuarioDev: config.usuarioDev || (config.modoLocal ? 'gestor.ti' : ''),
   modoLocal: config.modoLocal,
   limiteUploadMb: config.limiteUploadMb,
+  emailRelatorio: config.emailRelatorio,
 });
 
 // Em homologação local (MODO_LOCAL=sim), entrega também o frontend React compilado na mesma porta.

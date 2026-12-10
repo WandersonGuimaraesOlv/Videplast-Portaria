@@ -20,7 +20,9 @@ const TABELAS_MOVIMENTO = {
   canhotos: 'por_canhotos', almoxarifado: 'por_almoxarifado_retiradas', ocorrencias: 'por_ocorrencias',
 };
 
-function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOString() }) {
+function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOString(), emailRelatorio = '' }) {
+  // Quem recebe o relatório por e-mail: vem do .env do servidor (EMAIL_RELATORIO), fora do código.
+  const destinatariosEmail = String(emailRelatorio).split(/[,;]/).map((e) => e.trim()).filter(Boolean);
   async function pessoaOperador(cracha, funcaoEsperada) {
     const c = textoLimpo(cracha);
     if (!c) return { cracha: '', nome: '' };
@@ -165,6 +167,7 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
       abertosAgora,
       eventos: eventos.sort((a, b) => String(a.quando).localeCompare(String(b.quando))),
       itens,
+      destinatarios_email: destinatariosEmail,
     };
   }
 

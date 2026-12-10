@@ -1,4 +1,5 @@
 import { formatarDataHora } from '../../shared/lib/formatadores.js'
+import { montarResumoTurno, prepararEmail, textoResumo, htmlCorpo, htmlResumo } from './emailTurno.js'
 
 export const TURNOS = ['1º Turno', '2º Turno', '3º Turno']
 
@@ -58,6 +59,25 @@ export function imprimirRelatorio() {
   setTimeout(limpar, 1500)
 }
 
+/** Abre o rascunho no programa de e-mail do PC. Turno grande: copia o relatório formatado para colar no rascunho. */
+async function abrirRascunho(resumo) {
+  const { link, copiar } = prepararEmail(resumo)
+  if (copiar) {
+    try {
+      await navigator.clipboard.write([
+        new window.ClipboardItem({
+          'text/html': new Blob([htmlCorpo(resumo)], { type: 'text/html' }),
+          'text/plain': new Blob([textoResumo(resumo)], { type: 'text/plain' }),
+        }),
+      ])
+    } catch {
+      window.alert('Não consegui copiar o relatório. Use o botão Resumo em PDF e anexe o arquivo ao e-mail.')
+      return
+    }
+  }
+  window.location.href = link
+}
+
 function resumoMudanca(m) {
   if (!m || typeof m !== 'object') return ''
   return Object.entries(m)
@@ -101,6 +121,8 @@ const FILTRO_ABERTO = {
 export default function RelatorioTurno({ relatorio }) {
   if (!relatorio) return null
   const t = relatorio.turno || {}
+  const resumo = montarResumoTurno(relatorio)
+  const fechado = t.status !== 'aberto'
   const totais = relatorio.totais || {}
   const porQuem = relatorio.porQuem || relatorio.por_quem || {}
   const abertos = relatorio.abertosAgora || relatorio.abertos || {}
@@ -136,6 +158,24 @@ export default function RelatorioTurno({ relatorio }) {
       <div className="etiquetas" style={{ marginBottom: '.75rem' }}>
         <span className="selo selo-info">Porteiro: {t.porteiro_nome || t.porteiro_cracha || '—'}</span>
         <span className="selo selo-info">Vigilante: {t.vigilante_nome || t.vigilante_cracha || '—'}</span>
+      </div>
+
+      <div className="acoes-relatorio nao-imprimir">
+        <button type="button" className="botao botao-primario" disabled={!fechado} title={fechado ? 'Abre um rascunho no seu Outlook. Não envia sozinho.' : 'Feche o turno para enviar o relatório.'}
+          onClick={() => abrirRascunho(resumo)}>
+          Enviar por e-mail
+        </button>
+        <button type="button" className="botao botao-discreto" disabled={!fechado} title={fechado ? 'Abre o resumo para salvar como PDF.' : 'Feche o turno para gerar o PDF.'}
+          onClick={() => {
+            const janela = window.open('', '_blank')
+            if (!janela) return
+            janela.document.write(htmlResumo(resumo))
+            janela.document.close()
+            janela.focus()
+            janela.print()
+          }}>
+          Resumo em PDF
+        </button>
       </div>
 
       <h4>Totais do turno ({totalGeral} registros)</h4>
