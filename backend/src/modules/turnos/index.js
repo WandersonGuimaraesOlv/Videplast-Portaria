@@ -48,11 +48,16 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
     if (aberto) throw erro(400, `Já existe um turno aberto na ${posto} (${aberto.turno}, aberto por ${aberto.aberto_por}). Feche-o antes de abrir outro.`);
     const porteiro = await pessoaOperador(corpo.porteiro_cracha, 'porteiro');
     const vigilante = await pessoaOperador(corpo.vigilante_cracha, 'vigilante');
-    if (!porteiro.cracha && !vigilante.cracha) throw erro(400, 'Informe o porteiro e o vigilante do turno.');
+    const substitutoNome = textoLimpo(corpo.substituto_nome).toUpperCase().slice(0, 120);
+    const substitutoCracha = textoLimpo(corpo.substituto_cracha).slice(0, 30);
+    if (substitutoCracha && !substitutoNome) throw erro(400, 'Informe o nome do vigilante substituto.');
+    if (!porteiro.cracha) throw erro(400, 'Informe o porteiro do turno.');
+    if (!vigilante.cracha && !substitutoNome) throw erro(400, 'Informe o vigilante do turno (ou o vigilante substituto).');
     const novo = await repo.inserirTurno({
       posto, turno,
       porteiro_cracha: porteiro.cracha, porteiro_nome: porteiro.nome,
       vigilante_cracha: vigilante.cracha, vigilante_nome: vigilante.nome,
+      substituto_cracha: substitutoCracha, substituto_nome: substitutoNome,
       status: 'aberto', aberto_em: agora(), aberto_por: usuario.nome || usuario.cracha,
       observacao_abertura: textoMultilinha(corpo.observacao).slice(0, 1000),
     });
@@ -75,7 +80,7 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
 
   /**
    * Turno e autor de um registro. Operador precisa de turno aberto no posto. Gestor registra sem turno se não houver.
-   * registrado_por: 'porteiro' | 'vigilante' (padrão: a função de quem está logado).
+   * registrado_por: 'porteiro' | 'vigilante' | 'substituto' (padrão: a função de quem está logado).
    */
   async function carimbo(usuario, corpo = {}) {
     const posto = textoLimpo(corpo.posto) || usuario.posto || 'Portaria Principal';
@@ -84,21 +89,24 @@ function criarTurnos({ repo, aoMudar = () => {}, agora = () => new Date().toISOS
       if (usuario.operador && !usuario.gestor) throw erro(400, `Abra o turno da ${posto} (porteiro e vigilante) antes de registrar.`);
       return { turno: null, campos: { turno_id: null, registrado_por_cracha: usuario.cracha, registrado_por_nome: usuario.nome || usuario.cracha, registrado_por_funcao: usuario.gestor ? 'gestor' : '' } };
     }
-    let funcao = ['porteiro', 'vigilante'].includes(corpo.registrado_por) ? corpo.registrado_por : '';
+    let funcao = ['porteiro', 'vigilante', 'substituto'].includes(corpo.registrado_por) ? corpo.registrado_por : '';
     if (!funcao) {
       if (usuario.cracha === t.porteiro_cracha) funcao = 'porteiro';
       else if (usuario.cracha === t.vigilante_cracha) funcao = 'vigilante';
-      else funcao = usuario.funcao || (t.vigilante_cracha ? 'vigilante' : 'porteiro');
+      else funcao = usuario.funcao || (t.vigilante_cracha || t.substituto_nome ? 'vigilante' : 'porteiro');
     }
-    const cracha = funcao === 'porteiro' ? t.porteiro_cracha : t.vigilante_cracha;
-    const nome = funcao === 'porteiro' ? t.porteiro_nome : t.vigilante_nome;
+    // O substituto registra como vigilante, com o próprio nome
+    const substituto = Boolean(t.substituto_nome) && (funcao === 'substituto' || (funcao === 'vigilante' && !t.vigilante_cracha));
+    if (funcao === 'substituto') funcao = 'vigilante';
+    const cracha = substituto ? t.substituto_cracha : funcao === 'porteiro' ? t.porteiro_cracha : t.vigilante_cracha;
+    const nome = substituto ? t.substituto_nome : funcao === 'porteiro' ? t.porteiro_nome : t.vigilante_nome;
     return {
       turno: t,
       campos: {
         turno_id: t.id,
-        registrado_por_cracha: cracha || usuario.cracha,
+        registrado_por_cracha: substituto ? cracha : cracha || usuario.cracha,
         registrado_por_nome: nome || usuario.nome || usuario.cracha,
-        registrado_por_funcao: cracha ? funcao : usuario.gestor ? 'gestor' : funcao,
+        registrado_por_funcao: cracha || substituto ? funcao : usuario.gestor ? 'gestor' : funcao,
       },
     };
   }

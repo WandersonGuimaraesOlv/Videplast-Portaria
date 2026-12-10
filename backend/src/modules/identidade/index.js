@@ -61,6 +61,8 @@ function criarIdentificacao(repo, { usuarioDev = '', modoLocal = false, validade
             porteiro_nome: turnoAberto.porteiro_nome,
             vigilante_cracha: turnoAberto.vigilante_cracha,
             vigilante_nome: turnoAberto.vigilante_nome,
+            substituto_cracha: turnoAberto.substituto_cracha,
+            substituto_nome: turnoAberto.substituto_nome,
             aberto_em: turnoAberto.aberto_em,
             status: turnoAberto.status,
           }

@@ -6,7 +6,7 @@ const EVENTO = 'portaria-registrado-por'
 export function obterRegistradoPor() {
   try {
     const v = window.localStorage.getItem(CHAVE)
-    return v === 'porteiro' || v === 'vigilante' ? v : ''
+    return v === 'porteiro' || v === 'vigilante' || v === 'substituto' ? v : ''
   } catch {
     return ''
   }

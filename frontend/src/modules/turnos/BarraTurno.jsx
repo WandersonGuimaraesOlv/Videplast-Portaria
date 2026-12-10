@@ -28,7 +28,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
 
   // Abrir turno
   const [modalAbrir, setModalAbrir] = useState(false)
-  const [formAbrir, setFormAbrir] = useState({ turno: '', posto: '', porteiro_cracha: '', vigilante_cracha: '', observacao: '' })
+  const [formAbrir, setFormAbrir] = useState({ turno: '', posto: '', porteiro_cracha: '', vigilante_cracha: '', substituto_nome: '', substituto_cracha: '', observacao: '' })
   const [operadores, setOperadores] = useState([])
   const [erroModal, setErroModal] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -61,7 +61,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
   // Escolha automática de quem registra quando o turno carrega e ninguém foi escolhido (ou a escolha não vale mais)
   useEffect(() => {
     if (!turno || !podeOperar) return
-    const tem = { porteiro: Boolean(turno.porteiro_cracha), vigilante: Boolean(turno.vigilante_cracha) }
+    const tem = { porteiro: Boolean(turno.porteiro_cracha), vigilante: Boolean(turno.vigilante_cracha), substituto: Boolean(turno.substituto_nome) }
     if (quem && tem[quem]) return
     let sugerido = ''
     if (usuario.cracha && usuario.cracha === turno.porteiro_cracha) sugerido = 'porteiro'
@@ -69,7 +69,9 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
     else if (tem[usuario.funcao]) sugerido = usuario.funcao
     else if (tem.porteiro && !tem.vigilante) sugerido = 'porteiro'
     else if (tem.vigilante && !tem.porteiro) sugerido = 'vigilante'
-    if (sugerido) definirRegistradoPor(sugerido)
+    if (!sugerido && usuario.funcao === 'vigilante' && tem.substituto) sugerido = 'substituto'
+    // Escolha que sobrou de outro turno é apagada, para a barra pedir de novo
+    if (sugerido || quem) definirRegistradoPor(sugerido)
   }, [turno, podeOperar])
 
   const listaPorteiros = useMemo(() => operadores.filter((o) => o.ativo !== false && (!o.funcao || o.funcao === 'porteiro')), [operadores])
@@ -82,6 +84,8 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
       posto: posto || usuario.posto || 'Portaria Principal',
       porteiro_cracha: usuario.funcao === 'porteiro' ? usuario.cracha : '',
       vigilante_cracha: usuario.funcao === 'vigilante' ? usuario.cracha : '',
+      substituto_nome: '',
+      substituto_cracha: '',
       observacao: '',
     })
     setModalAbrir(true)
@@ -94,8 +98,16 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
 
   async function submeterAbrir(e) {
     e.preventDefault()
-    if (!formAbrir.porteiro_cracha.trim() && !formAbrir.vigilante_cracha.trim()) {
-      setErroModal('Informe o crachá do porteiro e do vigilante do turno.')
+    if (!formAbrir.porteiro_cracha.trim()) {
+      setErroModal('Informe o crachá do porteiro do turno.')
+      return
+    }
+    if (!formAbrir.vigilante_cracha.trim() && !formAbrir.substituto_nome.trim()) {
+      setErroModal('Informe o crachá do vigilante ou o nome do vigilante substituto.')
+      return
+    }
+    if (formAbrir.substituto_cracha.trim() && !formAbrir.substituto_nome.trim()) {
+      setErroModal('Informe o nome do vigilante substituto.')
       return
     }
     setSalvando(true)
@@ -104,6 +116,8 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
       ...formAbrir,
       porteiro_cracha: formAbrir.porteiro_cracha.trim(),
       vigilante_cracha: formAbrir.vigilante_cracha.trim(),
+      substituto_nome: formAbrir.substituto_nome.trim(),
+      substituto_cracha: formAbrir.substituto_cracha.trim(),
     })
     setSalvando(false)
     if (!r.sucesso) {
@@ -162,6 +176,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
             <small>
               Aberto em {formatarDataHora(turno.aberto_em)} · Porteiro: {turno.porteiro_nome || turno.porteiro_cracha || '—'} · Vigilante:{' '}
               {turno.vigilante_nome || turno.vigilante_cracha || '—'}
+              {turno.substituto_nome ? ` · Substituto: ${turno.substituto_nome}` : ''}
             </small>
           </div>
 
@@ -189,6 +204,17 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
                 >
                   Vigilante ({turno.vigilante_nome || turno.vigilante_cracha || 'sem vigilante'})
                 </button>
+                {turno.substituto_nome && (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={quem === 'substituto'}
+                    className={quem === 'substituto' ? 'ativo' : ''}
+                    onClick={() => definirRegistradoPor('substituto')}
+                  >
+                    Substituto ({turno.substituto_nome})
+                  </button>
+                )}
               </div>
               {!quem && <small className="aviso-quem">Escolha quem está registrando.</small>}
             </div>
@@ -231,7 +257,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
       <Modal
         aberto={modalAbrir}
         titulo="Abrir turno da guarita"
-        subtitulo="Um turno aberto por posto. Porteiro e vigilante precisam estar cadastrados como operadores (Cadastros & Equipe)."
+        subtitulo="Um turno aberto por posto. Porteiro e vigilante precisam estar cadastrados (Cadastros & Equipe); o substituto é só digitar."
         aoFechar={() => setModalAbrir(false)}
       >
         <MensagemStatus tipo="erro">{erroModal}</MensagemStatus>
@@ -266,6 +292,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
                 placeholder="Crachá ou login"
                 value={formAbrir.porteiro_cracha}
                 onChange={(e) => setFormAbrir({ ...formAbrir, porteiro_cracha: e.target.value })}
+                required
               />
               {podeOperar && (
                 <datalist id="lista-porteiros-turno">
@@ -289,6 +316,7 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
                 placeholder="Crachá ou login"
                 value={formAbrir.vigilante_cracha}
                 onChange={(e) => setFormAbrir({ ...formAbrir, vigilante_cracha: e.target.value })}
+                required={!formAbrir.substituto_nome.trim()}
               />
               {podeOperar && (
                 <datalist id="lista-vigilantes-turno">
@@ -303,6 +331,28 @@ export default function BarraTurno({ usuario, versao, onMudou }) {
                 {nomeOperador(formAbrir.vigilante_cracha) ||
                   (formAbrir.vigilante_cracha && formAbrir.vigilante_cracha === usuario.cracha ? usuario.nome : 'O sistema confere o cadastro ao salvar.')}
               </small>
+            </label>
+          </div>
+          <div className="campos">
+            <label className="campo">
+              Vigilante substituto (se houver)
+              <input
+                type="text"
+                placeholder="Nome completo"
+                value={formAbrir.substituto_nome}
+                onChange={(e) => setFormAbrir({ ...formAbrir, substituto_nome: e.target.value })}
+                required={Boolean(formAbrir.substituto_cracha.trim())}
+              />
+              <small>Sem cadastro: digite o nome. Cobre a falta do vigilante ou parte do turno.</small>
+            </label>
+            <label className="campo campo-curto">
+              Crachá do substituto
+              <input
+                type="text"
+                placeholder="Opcional"
+                value={formAbrir.substituto_cracha}
+                onChange={(e) => setFormAbrir({ ...formAbrir, substituto_cracha: e.target.value })}
+              />
             </label>
           </div>
           <label className="campo">
